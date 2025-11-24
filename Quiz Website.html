@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>General Knowledge Quiz</title>
+  <style>
+    /* --- Basic page layout --- */
+    :root {
+      --bg: #0f1724;
+      --card: #111827;
+      --accent: #6ee7b7;
+      --muted: #9ca3af;
+      --correct: #16a34a;
+      --wrong: #dc2626;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, #071024 0%, #0b1220 100%);
+      color: #e6eef6;
+      padding: 20px;
+    }
+
+    /* --- Card --- */
+    .quiz-card {
+      width: 900px;
+      max-width: 95vw;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+
+    header {
+      display:flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 20px; margin: 0; letter-spacing: -0.2px; }
+    .progress {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* --- Image for question --- */
+    .q-image {
+      width: 100%;
+      height: 320px;
+      background: #111;
+      border-radius: 10px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      margin-bottom: 16px;
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+    .q-image img { width: 100%; height: 100%; object-fit: cover; display:block; }
+
+    /* --- Question text --- */
+    .question {
+      font-size: 18px;
+      margin: 10px 0 16px;
+    }
+
+    /* --- Options list --- */
+    .options {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .option {
+      background: rgba(255,255,255,0.02);
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.02);
+      cursor: pointer;
+      display:flex;
+      align-items:center;
+      gap:12px;
+      transition: transform .08s ease, box-shadow .12s ease;
+      user-select: none;
+    }
+    .option:hover { transform: translateY(-3px); box-shadow: 0 6px 18px rgba(2,6,23,0.6); }
+
+    /* big letter on left (A/B/C/D) */
+    .opt-letter {
+      min-width: 36px;
+      min-height: 36px;
+      border-radius: 8px;
+      display:grid;
+      place-items:center;
+      font-weight:700;
+      background: rgba(255,255,255,0.03);
+      color: var(--muted);
+    }
+    .opt-text { flex:1; }
+
+    /* selection highlight */
+    .option.selected {
+      background: linear-gradient(90deg, rgba(110,231,183,0.12), rgba(110,231,183,0.06));
+      border-color: rgba(110,231,183,0.4);
+      box-shadow: 0 6px 18px rgba(16,185,129,0.06);
+    }
+    /* after confirming answer, show correct/wrong */
+    .option.correct { border-color: rgba(22,163,74,0.6); background: rgba(16,185,129,0.06); }
+    .option.wrong { border-color: rgba(220,38,38,0.6); background: rgba(220,38,38,0.04); opacity: 0.95; }
+
+    .small-note { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+
+    /* bottom controls */
+    .controls {
+      display:flex;
+      justify-content: space-between;
+      align-items: center;
+      gap:12px;
+    }
+    .btn {
+      background: linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      color: #e6eef6;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.04);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    .btn.primary {
+      background: linear-gradient(90deg, #10b981, #34d399);
+      color:#042017;
+      border: none;
+      box-shadow: 0 8px 24px rgba(16,185,129,0.12);
+    }
+
+    /* Result screen */
+    .result {
+      text-align: center;
+      padding: 22px;
+    }
+    .score {
+      font-size: 48px;
+      font-weight: 800;
+      margin: 8px 0;
+      color: var(--accent);
+    }
+    .review-list { margin-top: 16px; display:grid; gap:10px; text-align:left; }
+
+    /* small responsive */
+    @media (max-width:600px) {
+      .q-image { height: 200px; }
+      .score { font-size: 36px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="quiz-card" role="main">
+    <header>
+      <h1>General Knowledge Quiz</h1>
+      <div class="progress" id="progress">Question 1 / 10</div>
+    </header>
+
+    <div class="q-image" id="qImage" aria-hidden="true">
+      <!-- image injected by JS -->
+    </div>
+
+    <div class="question" id="questionText">Question text goes here</div>
+
+    <div class="small-note" id="note">Pick one answer — your choice will be highlighted.</div>
+
+    <div class="options" id="optionsContainer">
+      <!-- options injected by JS -->
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="prevBtn">← Previous</button>
+      <div style="display:flex;gap:8px;">
+        
+        <button class="btn primary" id="nextBtn">Next →</button>
+      </div>
+    </div>
+
+    <!-- Result area (hidden until quiz finished) -->
+    <div id="resultArea" style="display:none; margin-top:18px;">
+      <div class="result">
+        <div style="font-size:16px; color:var(--muted)">Quiz complete!</div>
+        <div class="score" id="finalScore">0 / 10</div>
+        <div id="finalPercent" style="font-weight:700; margin-bottom:8px;"></div>
+        <div id="resultMessage" style="color:var(--muted); margin-bottom:14px;"></div>
+
+        <div style="text-align:center;">
+          <button class="btn" id="restartBtn">Restart Quiz</button>
+        </div>
+
+        <div class="review-list" id="reviewList"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // -------------------------
+    // Simple quiz data (10 Qs)
+    // -------------------------
+    // Each question has:
+    //   q: question text
+    //   img: image URL (using picsum placeholders so you don't need to download)
+    //   options: array of choices
+    //   answer: index of correct choice (0-based)
+    const questions = [
+      {
+        q: "What is the largest planet in our Solar System?",
+        img: "https://blogs-images.forbes.com/billretherford/files/2018/01/PIA12114_web_1024.jpg",
+        options: ["Earth", "Jupiter", "Saturn", "Mars"],
+        answer: 1
+      },
+      {
+        q: "Which country has the Great Pyramid of Giza?",
+        img: "https://cdn.hswstatic.com/gif/gettyimages-1085205362.jpg",
+        options: ["Mexico", "Egypt", "Peru", "India"],
+        answer: 1
+      },
+      {
+        q: "Which gas do plants take in to make food (photosynthesis)?",
+        img: "https://ramdon.com/wp-content/uploads/2024/08/The-Photosynthetic-Process-and-Its-Significance-1024x538.jpg",
+        options: ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"],
+        answer: 2
+      },
+      {
+        q: "What is the largest lake in the world?",
+        img: "https://img.freepik.com/free-photo/lake-mountains-near-forest_181624-29414.jpg?semt=ais_incoming&w=740&q=80",
+        options: ["Baikal", "Caspian Sea", "Lake Superior", "Ontario"],
+        answer: 1
+      },
+      {
+        q: "What is the capital city of Japan?",
+        img: "https://d3c8ah58dul3sf.cloudfront.net/wp-content/uploads/2021/06/7C1290CE-3B94-4249-A533-CB177ED115E4.jpeg",
+        options: ["Seoul", "Kyoto", "Tokyo", "Osaka"],
+        answer: 2
+      },
+      {
+        q: "Which element is represented by the chemical symbol 'O'?",
+        img: "https://www.thoughtco.com/thmb/k_YOkU0QwLgulPpzDktb3iVvWDA=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/GettyImages-1154261034-08fa91cb3d8942c093b9e6b66a26f690.jpg",
+        options: ["Gold", "Oxygen", "Iron", "Helium"],
+        answer: 1
+      },
+      {
+        q: "What is the main language spoken in Brazil?",
+        img: "https://cdn.britannica.com/22/266122-050-DC806202/statue-Christ-the-Redeemer-Rio-de-Janiero-Brazil.jpg",
+        options: ["Spanish", "Portuguese", "French", "English"],
+        answer: 1
+      },
+      {
+        q: "Which invention allowed people to record sound for the first time?",
+        img: "https://c0.wallpaperflare.com/preview/54/825/230/phone-radio-antique-music.jpg",
+        options: ["Telephone", "Camera", "Phonograph", "Radio"],
+        answer: 2
+      },
+      {
+        q: "Which ocean is the largest by surface area?",
+        img: "https://cdn.mos.cms.futurecdn.net/WZxDJMvpFUFQfMANdJUyDN-1200-80.jpg",
+        options: ["Indian", "Pacific", "Atlantic", "Arctic"],
+        answer: 1
+      },
+      {
+        q: "What do bees collect from flowers to make honey?",
+        img: "https://www.gardendesign.com/pictures/images/675x529Max/site_3/suncredible-sunflower-sunflower-with-bee-proven-winners_15858.jpg",
+        options: ["Sap", "Pollen and nectar", "Water", "Leaves"],
+        answer: 1
+      }
+    ];
+
+    // -------------------------
+    // State
+    // -------------------------
+    let current = 0;               // index of current question
+    const userAnswers = new Array(questions.length).fill(null); // store chosen index or null
+
+    // Elements
+    const progressEl = document.getElementById('progress');
+    const qImageEl = document.getElementById('qImage');
+    const questionTextEl = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    
+
+    const resultArea = document.getElementById('resultArea');
+    const finalScoreEl = document.getElementById('finalScore');
+    const finalPercent = document.getElementById('finalPercent');
+    const resultMessage = document.getElementById('resultMessage');
+    const reviewList = document.getElementById('reviewList');
+    const restartBtn = document.getElementById('restartBtn');
+
+    // Initialize UI
+    function renderQuestion() {
+      const item = questions[current];
+      progressEl.textContent = `Question ${current + 1} / ${questions.length}`;
+
+      // Image
+      qImageEl.innerHTML = '';
+      const img = document.createElement('img');
+      img.src = item.img;
+      img.alt = "Question image";
+      qImageEl.appendChild(img);
+
+      // Question text
+      questionTextEl.textContent = item.q;
+
+      // Options
+      optionsContainer.innerHTML = '';
+      item.options.forEach((optText, i) => {
+        const opt = document.createElement('div');
+        opt.className = 'option';
+        opt.setAttribute('data-index', i);
+
+        // mark letter A/B/C/D
+        const letter = document.createElement('div');
+        letter.className = 'opt-letter';
+        letter.textContent = String.fromCharCode(65 + i);
+
+        const text = document.createElement('div');
+        text.className = 'opt-text';
+        text.textContent = optText;
+
+        opt.appendChild(letter);
+        opt.appendChild(text);
+
+        // if the user already answered this question, highlight selection and show correctness state
+        const chosen = userAnswers[current];
+        if (chosen !== null) {
+          if (chosen === i) opt.classList.add('selected');
+          // show correct/wrong markers once answered (visual)
+          if (chosen !== null) {
+            if (i === questions[current].answer) opt.classList.add('correct');
+            else if (i === chosen && chosen !== questions[current].answer) opt.classList.add('wrong');
+          }
+        }
+
+        // click handler for selecting answer
+        opt.addEventListener('click', () => {
+          // set choice
+          userAnswers[current] = i;
+          // update UI: remove selected from siblings
+          Array.from(optionsContainer.children).forEach(ch => ch.classList.remove('selected'));
+          opt.classList.add('selected');
+
+          // visually mark correct/wrong immediately (optional). 
+          // If you prefer to wait until "Next", comment this block.
+          Array.from(optionsContainer.children).forEach(ch => ch.classList.remove('correct','wrong'));
+          Array.from(optionsContainer.children).forEach(ch => {
+            const idx = Number(ch.getAttribute('data-index'));
+            if (idx === questions[current].answer) ch.classList.add('correct');
+          });
+          if (i !== questions[current].answer) {
+            opt.classList.add('wrong');
+          }
+        });
+
+        optionsContainer.appendChild(opt);
+      });
+
+      // Buttons
+      prevBtn.disabled = current === 0;
+      nextBtn.textContent = current === questions.length - 1 ? 'Finish' : 'Next →';
+
+
+
+      // show result area hidden
+      resultArea.style.display = 'none';
+    }
+
+    // Navigation
+    prevBtn.addEventListener('click', () => {
+      if (current > 0) {
+        current--;
+        renderQuestion();
+      }
+    });
+    nextBtn.addEventListener('click', () => {
+      // if it's last and Next/Finish clicked -> end quiz
+      if (current === questions.length - 1) {
+        // if user didn't pick last question, they can still finish (it counts as unanswered)
+        showResults();
+        return;
+      }
+      current++;
+      renderQuestion();
+    });
+
+
+    // Compute and show results
+    function showResults() {
+      // count correct
+      let correctCount = 0;
+      reviewList.innerHTML = '';
+      questions.forEach((q, i) => {
+        const chosen = userAnswers[i];
+        const isCorrect = chosen === q.answer;
+        if (isCorrect) correctCount++;
+
+        // review item
+        const item = document.createElement('div');
+        item.style.padding = '10px';
+        item.style.borderRadius = '8px';
+        item.style.background = 'rgba(255,255,255,0.02)';
+        item.style.border = '1px solid rgba(255,255,255,0.02)';
+
+        const title = document.createElement('div');
+        title.style.fontWeight = '700';
+        title.textContent = `Q${i+1}: ${q.q}`;
+        const your = document.createElement('div');
+        your.style.marginTop = '6px';
+        your.style.color = 'var(--muted)';
+        const chosenText = chosen === null ? 'No answer' : q.options[chosen];
+        your.textContent = `Your answer: ${chosenText}`;
+
+        const correct = document.createElement('div');
+        correct.style.marginTop = '4px';
+        correct.style.fontWeight = '600';
+        correct.textContent = `Correct: ${q.options[q.answer]}`;
+        if (isCorrect) correct.style.color = 'var(--correct)';
+        else correct.style.color = 'var(--wrong)';
+
+        item.appendChild(title);
+        item.appendChild(your);
+        item.appendChild(correct);
+        reviewList.appendChild(item);
+      });
+
+      finalScoreEl.textContent = `${correctCount} / ${questions.length}`;
+      const percent = Math.round((correctCount / questions.length) * 100);
+      finalPercent.textContent = `${percent}%`;
+      resultMessage.textContent = percent >= 70 ? "Great job — well done!" : "Good attempt — keep learning!";
+
+      // hide quiz content and show result area
+      resultArea.style.display = 'block';
+      // also scroll into view
+      resultArea.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    restartBtn.addEventListener('click', () => {
+      // reset
+      for (let i=0;i<userAnswers.length;i++) userAnswers[i] = null;
+      current = 0;
+      renderQuestion();
+      // clear any review
+      reviewList.innerHTML = '';
+      resultArea.style.display = 'none';
+    });
+
+    // initial render
+    renderQuestion();
+
+    // Optional: keyboard support (1-4 to pick options)
+    window.addEventListener('keydown', (e) => {
+      // 1..4 keys
+      if (e.key >= '1' && e.key <= '4') {
+        const idx = Number(e.key) - 1;
+        const optionDiv = optionsContainer.querySelector(`.option[data-index="${idx}"]`);
+        if (optionDiv) optionDiv.click();
+      } else if (e.key === 'ArrowRight') {
+        nextBtn.click();
+      } else if (e.key === 'ArrowLeft') {
+        prevBtn.click();
+      }
+    });
+  </script>
+</body>
+</html>
